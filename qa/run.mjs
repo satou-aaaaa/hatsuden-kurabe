@@ -82,13 +82,14 @@ const TRUE = Object.fromEntries(Object.entries(TT).map(([m, v]) => [m, new Set(v
 }
 {
   // 今日の5問・上級の組み方（3年分）
-  const bad = [], cover = new Set(); let sameAsPrev = 0, prev = "";
+  const bad = [], cover = new Set(); let sameAsPrev = 0, prev = "", prevHm = [];
   const d0 = Date.parse("2026-11-17"), mOf = (t) => G.BY[t.split("|")[0]].m, lOf = (t) => G.BY[t.split("|")[0]].lv;
   for (let i = 0; i < 365 * 3; i++) {
     const d = new Date(d0 + i * 864e5).toISOString().slice(0, 10), dl = G.dailyTags(d), hl = G.hardTags(d);
     const dm = dl.map(mOf), hm = hl.map(mOf);
     if (dl.length !== 5 || new Set(dm).size !== 5 || dl.map(lOf).join() !== "0,0,1,1,2" || dl.some((t) => !G.make(t))) bad.push(d + " 今日");
-    if (hl.length !== 3 || new Set(hm).size !== 3 || hl.some((t) => lOf(t) !== 2) || hm.includes(dm[4]) || hl.some((t) => !G.make(t))) bad.push(d + " 上級");
+    if (hl.length !== 3 || new Set(hm).size !== 3 || hl.some((t) => lOf(t) !== 2) || hm.includes(dm[4]) || (d > "2026-12-24" && prevHm.some((m) => hm.includes(m))) || hl.some((t) => !G.make(t))) bad.push(d + " 上級");
+    prevHm = hm;
     if (JSON.stringify(dl) !== JSON.stringify(G.dailyTags(d))) bad.push(d + " 同じにならない");
     if (dm.join() === prev) sameAsPrev++; prev = dm.join();
     if (i < 30) [...dm, ...hm].forEach((k) => cover.add(k));
