@@ -177,13 +177,21 @@
   // 同じ問題かを見分ける鍵（答え・決め手・手がかりの組・選び肢の組。並びだけちがうものは同じ）
   const keyOf = (P) => `${P.m}:${P.grp}:${P.cl.slice().sort().join("/")}:${P.opts.slice().sort().join("/")}`;
 
+  // part:hardPick:begin（shared-workflows の template/parts/data/hardPick.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
+  function hardPick(date, pool, extra, n) { const ord = (a) => a.slice().sort((x, y) => seedOf("hard-order:" + x) - seedOf("hard-order:" + y)), p = ord(pool), e = ord(extra || []); while (p.length < 2 * n && e.length) p.push(e.shift()); const s = (Math.floor(Date.parse(date) / 864e5) * n) % p.length; return Array.from({ length: Math.min(n, p.length) }, (_, i) => p[(s + i) % p.length]); }
+  // part:hardPick:end
+  // 2026-12-24 から：上級の種類は前の日と重ならないよう回して選ぶ（2026-12-22 上級が前の日と同じ種類 63%。5種類から3つをでたらめに選ぶと6割重なる）。
+  // 足りない種類は「ふつう」から足す。今日のむずかしい1問は上級の3種類のほかから選ぶ。過去の日の問題は変えない
+  const HARD_ROT_FROM = "2026-12-24";
+  const hardWin = (date) => hardPick(date, MID, [], 3);
   // 今日の5問（やさしい2・ふつう2・むずかしい1）。発電方法は重ねない
   function dailyTags(date) {
-    const R = rng(seedOf("day:" + date)), ms = pickN(R, MID, 5), lvs = [0, 0, 1, 1, 2];
+    const R = rng(seedOf("day:" + date)), lvs = [0, 0, 1, 1, 2], last = date >= HARD_ROT_FROM ? pickN(R, MID.filter((x) => !hardWin(date).includes(x)), 1) : null, ms = last ? [...pickN(R, MID.filter((x) => x !== last[0]), 4), last[0]] : pickN(R, MID, 5);
     return ms.map((m, i) => `${m}${lvs[i]}|${date}:d${i}`);
   }
-  // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の発電方法）
+  // 上級の3問（むずかしい中心・今日の5問のむずかしいとは別の発電方法）
   function hardTags(date) {
+    if (date >= HARD_ROT_FROM) return hardWin(date).map((m, i) => `${m}2|${date}:h${i}`);
     const dh = BY[dailyTags(date)[4].split("|")[0]].m, R = rng(seedOf("hard:" + date)), ms = pickN(R, MID.filter((x) => x !== dh), 3);
     return ms.map((m, i) => `${m}2|${date}:h${i}`);
   }
